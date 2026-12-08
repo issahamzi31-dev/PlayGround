@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#10151b" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310151b'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='sans-serif' font-size='32' font-weight='700' fill='%23f99ab1'%3ENC%3C/text%3E%3C/svg%3E" />
+  <title>نيون كوست — مدينة مفتوحة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game" aria-label="مدينة نيون كوست التفاعلية"></canvas>
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">NC<span>✦</span></div><div><b>NEON COAST</b><small>مدينة بلا حدود</small></div></div>
+      <div class="top-center"><span class="live-dot"></span><span>المدينة نابضة الآن</span><i></i><span id="clock">21:40</span><span class="weather">☀ 28°</span></div>
+      <div class="profile"><div class="cash"><small>الرصيد</small><b id="cash">$ 2,450</b></div><div class="avatar">س</div></div>
+    </header>
+    <section class="mission-card glass">
+      <div class="mission-heading"><span class="mission-icon">✦</span><div><small>مهمة اليوم · 01</small><b id="mission-title">جولة في المدينة</b></div><button id="mission-toggle" aria-label="إخفاء المهمة">⌃</button></div>
+      <p id="mission-desc">زور الأماكن المضيئة واجمع لحظات لا تُنسى.</p>
+      <div class="progress-row"><div class="progress"><span id="progress-fill"></span></div><small id="progress-label">0 / 3</small></div>
+      <div class="mission-reward">مكافأة الإكمال <b>+$750</b></div>
+    </section>
+    <aside class="social-card glass">
+      <div class="social-title"><div><span class="social-icon">◉</span><b>نبض المدينة</b></div><span class="online-count"><i></i> 1,284</span></div>
+      <div id="feed" class="feed"></div>
+      <div class="feed-compose"><span class="compose-avatar">س</span><input id="post-input" maxlength="42" placeholder="شارك لحظتك مع المدينة..." /><button id="post-button" title="نشر">↑</button></div>
+    </aside>
+    <div class="location-pill glass"><span class="pin">⌖</span><div><small>أنت الآن في</small><b id="location-name">وسط المدينة</b></div><span class="location-sep"></span><span class="location-time">مساءً</span></div>
+    <div class="map-card glass"><div class="map-label">خريطة المدينة <span>↗</span></div><canvas id="minimap" width="180" height="124"></canvas><div class="map-legend"><i></i> موقعك <b>•</b> وجهتك</div></div>
+    <div class="interaction" id="interaction"><span class="keycap">E</span><span id="interaction-label">تحدث</span></div>
+    <div class="toast" id="toast"></div>
+    <div class="mobile-controls" aria-label="عناصر التحكم باللمس"><div class="dpad"><button data-dir="up">▲</button><div><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div></div><div class="mobile-actions"><button id="touch-action">E<br><small>تفاعل</small></button><button id="touch-car">🚘<br><small>سيارة</small></button></div></div>
+    <footer class="helpbar"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> حركة</span><i></i><span><kbd>E</kbd> تفاعل</span><i></i><span><kbd>F</kbd> ركوب / نزول</span><i></i><span><kbd>Shift</kbd> ركض</span><span class="help-social">♥ كن لطيفاً، المدينة تردّ لك الجميل</span></footer>
+    <div class="start-screen" id="start-screen"><div class="start-content"><div class="start-logo">NEON<br><span>COAST</span></div><div class="start-overline">حكايتك تبدأ هنا</div><h1>المدينة لك.<br><em>عِشها بطريقتك.</em></h1><p>اكتشف أحياءً نابضة، تعرّف على وجوه جديدة،<br>وقد سيارتك نحو مغامرتك القادمة.</p><button id="start-button">ادخل إلى المدينة <span>←</span></button><small>تجربة اجتماعية فردية · جميع الشخصيات داخل اللعبة</small></div><div class="start-art"><div class="sun"></div><div class="start-palm">♣</div><span>MIAMI DISTRICT · 1986</span></div></div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
