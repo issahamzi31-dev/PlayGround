@@ -1,0 +1,53 @@
+import * as THREE from 'https://unpkg.com/three@0.180.0/build/three.module.js';
+
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x86c9ef); scene.fog=new THREE.Fog(0x86c9ef,35,92);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,180); camera.position.set(8,8,18);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd8efff,0x6e5a32,2.2));const sun=new THREE.DirectionalLight(0xfff2bd,2.7);sun.position.set(-25,40,15);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=sun.shadow.camera.bottom=-35;sun.shadow.camera.right=sun.shadow.camera.top=35;scene.add(sun);
+
+const colors={grass:0x62a83a,dirt:0x826041,stone:0x878787,wood:0x9a6435,leaves:0x3d8938,sand:0xd6c383,brick:0xb85f45};
+const mats={};for(const [n,c] of Object.entries(colors))mats[n]=new THREE.MeshLambertMaterial({color:c});
+const geo=new THREE.BoxGeometry(1,1,1);const world=new Map();
+function key(x,y,z){return `${x},${y},${z}`}function block(x,y,z,type='grass'){
+ if(world.has(key(x,y,z)))return;const m=new THREE.Mesh(geo,mats[type]);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;m.userData={x,y,z,type};scene.add(m);world.set(key(x,y,z),m);
+}
+function terrainHeight(x,z){return Math.floor(2+Math.sin(x*.23)*1.2+Math.cos(z*.19)*1.0+Math.sin((x+z)*.11)*.8)}
+for(let x=-24;x<=24;x++)for(let z=-24;z<=24;z++){const h=terrainHeight(x,z);for(let y=-2;y<=h;y++)block(x,y,z,y===h?'grass':y<h-2?'stone':'dirt');if((x*x+z*z)>65&&Math.random()<.018){for(let y=h+1;y<h+5;y++)block(x,y,z,'wood');for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=3;dy<=5;dy++)if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-4)<5&&Math.random()<.8)block(x+dx,h+dy,z+dz,'leaves')}}
+// محيط ساحلي ولمس مرئي للماء
+const water=new THREE.Mesh(new THREE.BoxGeometry(50,.7,50),new THREE.MeshPhongMaterial({color:0x398ed1,transparent:true,opacity:.75,shininess:90}));water.position.set(0,-1.6,0);scene.add(water);
+
+const hot=[['grass','عشب'],['dirt','تراب'],['stone','حجر'],['wood','خشب'],['leaves','ورق'],['brick','طوب'],['sand','رمل']];let selected=0;
+const hotbar=document.querySelector('#hotbar');hotbar.innerHTML=hot.map((h,i)=>`<div class="slot ${i===0?'active':''}" data-i="${i}"><div class="mini" style="background:#${mats[h[0]].color.getHexString()}"></div><span>${i+1}</span></div>`).join('');
+document.querySelectorAll('.slot').forEach(s=>s.onclick=()=>select(+s.dataset.i));function select(i){selected=(i+hot.length)%hot.length;document.querySelectorAll('.slot').forEach((s,j)=>s.classList.toggle('active',j===selected));}
+
+let locked=false,ws=null,myId='',room='world-1',playerName='لاعب',players=new Map(),velocity=new THREE.Vector3(),onGround=false,yaw=0,pitch=-.12;
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[1-7]$/.test(e.code))select(+e.code.slice(-1)-1);if(e.code==='KeyQ')breakBlock();if(e.code==='KeyE')placeBlock();});addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelector('#cross').style.cssText='position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%)';
+renderer.domElement.addEventListener('click',()=>{if(!locked&&started)renderer.domElement.requestPointerLock?.();});document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.45,Math.min(1.45,pitch))}});document.addEventListener('contextmenu',e=>e.preventDefault());
+renderer.domElement.addEventListener('mousedown',e=>{if(!locked)return;e.button===0?breakBlock():e.button===2?placeBlock():null});
+
+function avatar(name){const g=new THREE.Group();const skin=new THREE.MeshLambertMaterial({color:0xc99562});const shirt=new THREE.MeshLambertMaterial({color:0x49a7d7});const pants=new THREE.MeshLambertMaterial({color:0x36568c});const head=new THREE.Mesh(geo,skin);head.position.y=2.8;head.scale.set(1.15,1.15,1.15);g.add(head);const body=new THREE.Mesh(geo,shirt);body.position.y=1.65;body.scale.set(1.35,1.4,.7);g.add(body);for(const x of [-.72,.72]){const arm=new THREE.Mesh(geo,skin);arm.position.set(x,1.65,0);arm.scale.set(.42,1.3,.42);g.add(arm)}for(const x of [-.38,.38]){const leg=new THREE.Mesh(geo,pants);leg.position.set(x,.55,0);leg.scale.set(.55,1.1,.55);g.add(leg)}g.scale.set(.55,.55,.55);g.traverse(o=>{if(o.isMesh){o.castShadow=true}});const label=createLabel(name);label.position.y=3.9;g.add(label);return g}
+function createLabel(text){const cn=document.createElement('canvas');cn.width=256;cn.height=64;const c=cn.getContext('2d');c.font='bold 28px Tahoma';c.textAlign='center';c.fillStyle='white';c.strokeStyle='#223';c.lineWidth=5;c.strokeText(text,128,42);c.fillText(text,128,42);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(3,.75,1);return sp}
+const meAvatar=avatar(playerName);meAvatar.visible=false;scene.add(meAvatar);
+
+const ray=new THREE.Raycaster();const pointer=new THREE.Vector2(0,0);function targetBlock(){ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects([...world.values()],false);return hits.find(h=>h.distance<7)?.object||null}
+function breakBlock(){const b=targetBlock();if(!b)return;const {x,y,z}=b.userData;if(y<=-2)return;scene.remove(b);world.delete(key(x,y,z));send({type:'block',action:'break',x,y,z});toast('تم كسر مكعب')}
+function placeBlock(){const b=targetBlock();if(!b)return;const n=b.position.clone().add(ray.ray.direction.clone().multiplyScalar(.01));const p=b.position.clone().add(ray.ray.intersectObject(b,false)[0]?.face?.normal||new THREE.Vector3()); // fallback normal via target
+const face=ray.ray.intersectObject(b,false)[0]?.face;if(!face)return;const normal=face.normal.clone().transformDirection(b.matrixWorld);const x=Math.round(b.position.x+normal.x),y=Math.round(b.position.y+normal.y),z=Math.round(b.position.z+normal.z);if(key(x,y,z)!==key(Math.round(camera.position.x),Math.round(camera.position.y),Math.round(camera.position.z))&&Math.abs(x-camera.position.x)+Math.abs(y-camera.position.y)+Math.abs(z-camera.position.z)>1)block(x,y,z,hot[selected][0]);send({type:'block',action:'place',x,y,z,type:hot[selected][0]});toast('تم وضع مكعب')}
+
+let started=false;document.querySelector('#play').onclick=()=>{playerName=document.querySelector('#name').value.trim()||'لاعب';room=document.querySelector('#room').value.trim().replace(/[^a-z0-9_-]/gi,'')||'world-1';document.querySelector('#roomLabel').textContent='الغرفة: '+room;document.querySelector('#menu').style.display='none';started=true;camera.position.set(8,terrainHeight(8,12)+4,12);connect();renderer.domElement.requestPointerLock?.()};
+function connect(){const proto=location.protocol==='https:'?'wss':'ws';ws=new WebSocket(`${proto}://${location.host}`);ws.onopen=()=>ws.send(JSON.stringify({type:'join',room,name:playerName}));ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='welcome'){myId=m.id}if(m.type==='playerJoin'||m.type==='state'){ensurePlayer(m.id,m.name);if(m.type==='state')updatePlayer(m)}if(m.type==='playerLeave'){scene.remove(players.get(m.id));players.delete(m.id)}if(m.type==='block'){if(m.action==='break'){const b=world.get(key(m.x,m.y,m.z));if(b){scene.remove(b);world.delete(key(m.x,m.y,m.z))}}else block(m.x,m.y,m.z,m.type||'grass')}if(m.type==='joined'){document.querySelector('#players').textContent=`اللاعبون: ${m.players.length+1}`}};ws.onclose=()=>{document.querySelector('#players').textContent='غير متصل — وضع فردي'} }
+function send(m){if(ws?.readyState===1)ws.send(JSON.stringify(m))}function ensurePlayer(id,name){if(!id||id===myId||players.has(id))return;const p={mesh:avatar(name||'لاعب'),target:new THREE.Vector3()};scene.add(p.mesh);players.set(id,p)}function updatePlayer(m){const p=players.get(m.id);if(p){p.target.set(m.x,m.y,m.z);p.mesh.rotation.y=m.yaw||0}}
+let last=performance.now(),frames=0,lastFps=performance.now(),sendTick=0;
+function toast(t){const q=document.querySelector('#toast');q.textContent=t;q.style.opacity=1;clearTimeout(q._t);q._t=setTimeout(()=>q.style.opacity=0,1400)}
+function collide(pos){const r=.32;for(const dx of [-r,r])for(const dz of [-r,r]){const x=Math.floor(pos.x+dx),z=Math.floor(pos.z+dz);for(let y=Math.floor(pos.y-1.65);y<=Math.floor(pos.y+.8);y++)if(world.has(key(x,y,z)))return true}return false}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05);last=now;
+if(started){const dir=new THREE.Vector3();if(keys.KeyW)dir.z-=1;if(keys.KeyS)dir.z+=1;if(keys.KeyA)dir.x-=1;if(keys.KeyD)dir.x+=1;if(dir.length()){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(dir,7*dt)}if(keys.Space&&onGround){velocity.y=7.2;onGround=false}
+velocity.y-=18*dt;const next=camera.position.clone();next.y+=velocity.y*dt;if(!collide(next)){camera.position.y=next.y}else{if(velocity.y<0)onGround=true;velocity.y=0}if(!collide(camera.position)){}else camera.position.y+=.1;
+if(camera.position.y<-5)camera.position.set(0,terrainHeight(0,0)+4,8);camera.rotation.set(pitch,yaw,0,'YXZ');meAvatar.position.copy(camera.position);meAvatar.visible=false;
+for(const p of players.values())p.mesh.position.lerp(p.target,.16);
+sun.position.set(camera.position.x-25,camera.position.y+40,camera.position.z+15);sendTick+=dt;if(sendTick>.08){sendTick=0;send({type:'state',name:playerName,x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw})}}
+frames++;if(now-lastFps>800){document.querySelector('#fps').textContent=Math.round(frames*1000/(now-lastFps))+' FPS';frames=0;lastFps=now}document.querySelector('#coords').textContent=`X ${camera.position.x.toFixed(1)} · Y ${camera.position.y.toFixed(1)} · Z ${camera.position.z.toFixed(1)} `;water.position.y=-1.55+Math.sin(now*.001)*.04;renderer.render(scene,camera)}requestAnimationFrame(animate);
+// touch controls
+let tx=0,tz=0;const stick=document.querySelector('#stick');stick.addEventListener('touchmove',e=>{const r=stick.getBoundingRect(),t=e.touches[0];tx=(t.clientX-r.left-r.width/2)/45;tz=(t.clientY-r.top-r.height/2)/45;e.preventDefault()},{passive:false});stick.addEventListener('touchend',()=>{tx=tz=0});document.querySelector('#break').addEventListener('touchstart',breakBlock);document.querySelector('#place').addEventListener('touchstart',placeBlock);
